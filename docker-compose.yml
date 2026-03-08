@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  # Serviço do Banco de Dados
+  db:
+    image: postgres:16
+    container_name: rasani_db
+    environment:
+      POSTGRES_USER: usuario
+      POSTGRES_PASSWORD: senha
+      POSTGRES_DB: rasani_v1
+    ports:
+      - "5433:5432" # Acessível no seu computador na porta 5433
+    volumes:
+      - postgres_data:/var/lib/postgresql/data # Salva os dados mesmo se reiniciar
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U usuario -d rasani_v1"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Serviço da API Python
+  backend:
+    build: .
+    container_name: rasani_backend
+    ports:
+      - "8000:8000" # API acessível em localhost:8000
+    depends_on:
+      db:
+        condition: service_healthy # Faz a API esperar o banco estar 100% pronto
+    environment:
+      # Note que aqui usamos 'db' como host, que é o nome do serviço acima
+      DATABASE_URL: postgresql://usuario:senha@db:5432/rasani_v1
+    volumes:
+      - .:/app # Permite editar o código no Windows e atualizar no Docker em tempo real
+
+volumes:
+  postgres_data:
